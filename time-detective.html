@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>太空历史战机 Jet Sejarah</title>
+<meta name="claude:search" content="复古像素太空射击游戏，马来西亚小学历史双语。捡题目胶囊，答对后选择激光、导弹、散射等升级，答错降级；可导入 Excel 题库。">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:16px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+canvas{display:block;margin:auto;height:100%;width:100%;max-width:700px;touch-action:none}
+#ui{position:fixed;inset:0;display:none;overflow:auto;background:#000d;padding:16px;text-align:center}
+#box{max-width:520px;margin:auto}
+h2{color:#ffd23f;margin:8px 0}p{white-space:pre-line}
+button,label{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:11px;font:inherit;background:#111b44;color:#fff;border:3px solid #4de1ff;cursor:pointer;white-space:pre-line}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="ui"><div id="box"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const BUILTIN=[["5","君主制度","我国实行什么制度？","Apakah sistem pemerintahan negara kita?","君主立宪","Raja Berperlembagaan","共和制","Republik","总统制","Presiden","","","A"],["5","君主制度","国家元首任期几年？","Berapa lama tempoh Yang di-Pertuan Agong?","4年","4 tahun","5年","5 tahun","10年","10 tahun","","","B"],["5","君主制度","国家元首由谁轮流担任？","Siapakah bergilir menjadi Agong?","各州首长","Ketua kerajaan negeri","各州元首","Yang di-Pertua Negeri","九位马来统治者","9 Raja Melayu","","","C"],["5","君主制度","玻璃市的君主称为？","Gelaran pemerintah Perlis?","拉惹","Raja","苏丹","Sultan","元首","Yang di-Pertua","","","A"],["5","君主制度","森美兰的君主称为？","Gelaran pemerintah Negeri Sembilan?","拉惹","Raja","最高统治者","Yang di-Pertuan Besar","苏丹","Sultan","","","B"],["5","争取独立","1641年谁打败葡萄牙人？","Siapakah mengalahkan Portugis pada 1641?","英国","British","日本","Jepun","荷兰","Belanda","","","C"],["5","争取独立","1824年英荷条约后，马六甲归谁？","Selepas 1824, Melaka dikuasai oleh?","英国","British","荷兰","Belanda","葡萄牙","Portugis","","","A"],["5","争取独立","马来亚联合邦哪天独立？","Bilakah Persekutuan Tanah Melayu merdeka?","1963年9月16日","16 September 1963","1957年8月31日","31 Ogos 1957","1948年2月1日","1 Februari 1948","","","B"],["5","争取独立","第一任首相是谁？","Siapakah Perdana Menteri pertama?","敦阿都拉萨","Tun Abdul Razak","拿督翁","Dato’ Onn","东姑阿都拉曼","Tunku Abdul Rahman","","","C"],["5","争取独立","独立代表团到哪里谈判？","Di manakah rundingan kemerdekaan?","伦敦","London","东京","Tokyo","雅加达","Jakarta","","","A"],["5","国家象征","我国国歌是？","Apakah lagu kebangsaan?","辉煌条纹","Jalur Gemilang","我的国家","Negaraku","国家原则","Rukun Negara","","","B"],["5","国家象征","我国国花是？","Apakah bunga kebangsaan?","胡姬花","Bunga orkid","茉莉花","Bunga melur","大红花","Bunga raya","","","C"],["5","国家象征","我国国语是？","Apakah bahasa kebangsaan?","马来语","Bahasa Melayu","英语","Bahasa Inggeris","华语","Bahasa Cina","","","A"],["5","国家象征","国旗的名称是？","Apakah nama bendera kita?","我的国家","Negaraku","辉煌条纹","Jalur Gemilang","大红花","Bunga raya","","","B"],["5","国家象征","国旗有几道红白条纹？","Berapa jalur merah putih?","13道","13 jalur","11道","11 jalur","14道","14 jalur","","","C"],["6","马来西亚成立","马来西亚哪天成立？","Bilakah Malaysia ditubuhkan?","1963年9月16日","16 September 1963","1957年8月31日","31 Ogos 1957","1965年8月9日","9 Ogos 1965","","","A"],["6","马来西亚成立","谁在1961年提出成立马来西亚？","Siapakah mencadangkan Malaysia pada 1961?","敦阿都拉萨","Tun Abdul Razak","东姑阿都拉曼","Tunku Abdul Rahman","敦胡先翁","Tun Hussein Onn","","","B"],["6","马来西亚成立","哪个委员会调查沙巴、砂拉越的民意？","Suruhanjaya meninjau pendapat Sabah dan Sarawak?","李特委员会","Suruhanjaya Reid","选举委员会","Suruhanjaya Pilihan Raya","柯波尔德委员会","Suruhanjaya Cobbold","","","C"],["6","马来西亚成立","1965年哪里退出马来西亚？","Negeri manakah keluar pada 1965?","新加坡","Singapura","沙巴","Sabah","砂拉越","Sarawak","","","A"],["6","马来西亚成立","哪里最后没有加入？","Yang manakah tidak menyertai Malaysia?","沙巴","Sabah","文莱","Brunei","槟城","Pulau Pinang","","","B"],["6","我国州属","马来西亚有几个州？","Berapakah bilangan negeri?","14个","14 negeri","11个","11 negeri","13个","13 negeri","","","C"],["6","我国州属","有几个联邦直辖区？","Berapakah Wilayah Persekutuan?","3个","3","2个","2","4个","4","","","A"],["6","我国州属","面积最大的州是？","Negeri paling luas?","沙巴","Sabah","砂拉越","Sarawak","彭亨","Pahang","","","B"],["6","我国州属","面积最小的州是？","Negeri paling kecil?","马六甲","Melaka","槟城","Pulau Pinang","玻璃市","Perlis","","","C"],["6","我国州属","联邦政府行政中心在哪？","Pusat pentadbiran Persekutuan?","布城","Putrajaya","纳闽","Labuan","新山","Johor Bahru","","","A"],["6","国家原则","国家原则哪一年宣布？","Bilakah Rukun Negara diisytiharkan?","1957年","1957","1970年","1970","1963年","1963","","","B"],["6","国家原则","国家原则有几项？","Berapakah prinsip Rukun Negara?","4项","4","6项","6","5项","5","","","C"],["6","国家原则","第一项原则是？","Prinsip pertama?","信奉上苍","Kepercayaan kepada Tuhan","维护宪法","Keluhuran Perlembagaan","尊崇法治","Kedaulatan Undang-undang","","","A"],["6","国家原则","第二项原则是？","Prinsip kedua?","信奉上苍","Kepercayaan kepada Tuhan","忠于君国","Kesetiaan kepada Raja dan Negara","维护宪法","Keluhuran Perlembagaan","","","B"],["6","国家原则","第五项原则是？","Prinsip kelima?","尊崇法治","Kedaulatan Undang-undang","忠于君国","Kesetiaan kepada Raja dan Negara","培养礼貌与道德","Kesopanan dan Kesusilaan","","","C"]];
+const INJECT=/*DATA*/null;
+const c=document.getElementById("c"),g=c.getContext("2d"),ui=document.getElementById("ui"),box=document.getElementById("box");
+let bank=[],source="内置题目",W,H,S,keys={},last=0;
+function parse(rows){return rows.map(r=>{const v=i=>String(r[i]??"").trim(),o=[0,1,2,3].map(i=>({k:"ABCD"[i],z:v(4+i*2),m:v(5+i*2)})).filter(x=>x.z||x.m),ans=v(12).toUpperCase();
+return v(2)&&o.length>1&&o.some(x=>x.k==ans)?{z:v(2),m:v(3),o,ans}:null}).filter(Boolean)}
+function use(rows,name){const b=parse(rows);if(!b.length)return false;bank=b;source=`${name}（${b.length} 题${rows.length>b.length?`，${rows.length-b.length} 行有误已略过`:""}）`;return true}
+function readXlsx(buf){const wb=XLSX.read(buf),s=wb.Sheets["题库"]||wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(s,{header:1,defval:""}).slice(1).filter(r=>r.join("").trim())}
+function panel(title,text,btns){box.textContent="";const add=(t,s,f)=>{const e=document.createElement(t);e.textContent=s;if(f)e.onclick=f;box.appendChild(e);return e};add("h2",title);add("p",text);btns.forEach(([s,f])=>add("button",s,f));ui.style.display="block";ui.scrollTop=0;return add}
+function menu(){S=null;const add=panel("🚀 太空历史战机\nJet Sejarah",`拖动手指 / 鼠标 / 方向键移动，自动射击\nSeret untuk bergerak\n捡 ❓ 胶囊答题：答对升级，答错降级\n题库：${source}`,[["开始 Mula",start]]);
+const l=add("label","📂 导入 Excel 题库 Muat naik soalan"),f=document.createElement("input");f.type="file";f.accept=".xlsx";f.hidden=true;l.appendChild(f);
+f.onchange=async()=>{try{if(!use(readXlsx(await f.files[0].arrayBuffer()),f.files[0].name))throw 0;menu()}catch(e){alertMsg()}}}
+function alertMsg(){panel("读取失败","请检查工作表“题库”和正确答案栏。",[["返回",menu]])}
+const UP={gun:["🔫 增加炮管 Tambah meriam",4],rate:["⚡ 射速 Laju tembakan",5],power:["💥 火力 Kuasa",5],laser:["🔷 穿透激光 Laser",4],missile:["🚀 追踪导弹 Peluru berpandu",4],spread:["🌟 散射 Tembakan sebar",4],drone:["🛸 僚机 Dron",2],shield:["🛡️ 护盾 Perisai",3],heal:["❤️ 修复 Baiki",99]};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),lv=k=>S.u[k]||0;
+function start(){ui.style.display="none";S={x:W/2,y:H-70,hp:5,u:{},hist:[],en:[],sh:[],es:[],fx:[],cap:null,capT:4,wave:0,score:0,cd:0,mcd:0,lcd:0,inv:0,pause:false,deck:[]};wave()}
+function wave(){const w=++S.wave;if(w%5==0){S.en.push({x:W/2,y:-60,ty:100,hp:60+w*18,max:60+w*18,boss:1,r:46,t:0});return}
+const cols=Math.min(7,4+(w/2|0)),rows=Math.min(5,2+(w/3|0));for(let i=0;i<cols*rows;i++){const hp=1+(w/3|0)+(i<cols&&w>2?2:0);S.en.push({x:(i%cols+.5)*W/cols,y:-30-(i/cols|0)*48,ty:60+(i/cols|0)*48,hp,r:17,t:i%cols,k:(i/cols|0)%3})}}
+function ask(){S.pause=true;keys={};if(!S.deck.length)S.deck=mix(bank);const q=S.deck.pop();
+panel("❓ "+q.z,q.m,mix(q.o).map(o=>[`${o.z}\n${o.m}`,()=>answer(q,o.k==q.ans)]))}
+function answer(q,ok){if(ok){S.score+=100;const list=mix(Object.keys(UP).filter(k=>lv(k)<UP[k][1]&&(k!="heal"||S.hp<5))).slice(0,3);
+panel("✅ 答对了 Betul!","选一个升级 Pilih naik taraf",list.map(k=>[`${UP[k][0]}${k=="heal"?"":`  Lv.${lv(k)+1}`}`,()=>{if(k=="heal")S.hp++;else{S.u[k]=lv(k)+1;S.hist.push(k)}resume()}]))}
+else{const k=S.hist.pop();if(k)S.u[k]--;const a=q.o.find(o=>o.k==q.ans);
+panel("❌ 答错了 Salah",`正确答案 Jawapan:\n${a.z} / ${a.m}\n${k?"降级 Turun taraf: "+UP[k][0]:""}`,[["继续 Teruskan",resume]])}}
+function resume(){ui.style.display="none";S.pause=false;S.inv=2}
+function shot(x,y,vx,vy,d,type){S.sh.push({x,y,vx,vy,d,type,hit:new Set()})}
+function hurt(){if(S.inv>0)return;S.inv=1.5;if(S.u.shield){S.u.shield--;const i=S.hist.lastIndexOf("shield");S.hist.splice(i,1)}else if(--S.hp<=0){S.pause=true;panel("游戏结束 Tamat",`波数 Gelombang: ${S.wave}\n分数 Markah: ${S.score}`,[["再玩一次 Main lagi",start],["主页 Menu",menu]])}}
+function boom(x,y,col){for(let i=0;i<10;i++)S.fx.push({x,y,vx:Math.random()*240-120,vy:Math.random()*240-120,t:.5,col})}
+function update(dt){const w=S.wave,sp=360*dt;
+S.x+=((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0))*sp;S.y+=((keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0))*sp;
+S.x=Math.max(18,Math.min(W-18,S.x));S.y=Math.max(60,Math.min(H-28,S.y));S.inv-=dt;
+if((S.cd-=dt)<=0){S.cd=.34-lv("rate")*.04;const n=1+lv("gun"),d=1+lv("power")*.5;for(let i=0;i<n;i++)shot(S.x+(i-(n-1)/2)*12,S.y-20,0,-520,d,"b");
+for(let i=1;i<=lv("spread");i++)for(const s of[-1,1])shot(S.x,S.y-10,s*i*85,-480,d*.7,"b");
+for(let i=0;i<lv("drone");i++)shot(S.x+(i?36:-36),S.y,0,-520,d,"b")}
+if(lv("laser")&&(S.lcd-=dt)<=0){S.lcd=1.3-lv("laser")*.18;shot(S.x,S.y-30,0,-900,2+lv("laser")+lv("power")*.5,"l")}
+if(lv("missile")&&(S.mcd-=dt)<=0){S.mcd=1.2;for(let i=0;i<lv("missile");i++)shot(S.x+(i%2?22:-22),S.y,(i%2?1:-1)*(80+i*40),-200,3+lv("power"),"m")}
+for(const s of S.sh){if(s.type=="m"){const t=S.en.find(e=>e.hp>0&&e.y>0);if(t){const a=Math.atan2(t.y-s.y,t.x-s.x);s.vx+=(Math.cos(a)*420-s.vx)*dt*5;s.vy+=(Math.sin(a)*420-s.vy)*dt*5}}
+s.x+=s.vx*dt;s.y+=s.vy*dt;for(const e of S.en)if(!s.dead&&e.hp>0&&!s.hit.has(e)&&Math.abs(e.x-s.x)<e.r+(s.type=="l"?lv("laser")*3:3)&&Math.abs(e.y-s.y)<e.r+8){e.hp-=s.d;s.hit.add(e);if(s.type!="l")s.dead=true;if(e.hp<=0){boom(e.x,e.y,"#ffb000");S.score+=e.boss?500:10}}}
+for(const e of S.en){e.t+=dt;e.y+=e.y<e.ty?120*dt:e.boss?0:(3+w)*dt;e.x+=Math.sin(e.t*(1+w*.08))*(e.boss?110:24)*dt;
+if(e.y>0&&Math.random()<dt*(e.boss?1.2+w*.08:.015+w*.008)){const vy=130+w*12;(e.boss?[-90,-45,0,45,90]:[w>6?(S.x-e.x)*.3:0]).forEach(vx=>S.es.push({x:e.x,y:e.y+e.r,vx,vy}))}
+if(Math.hypot(e.x-S.x,e.y-S.y)<e.r+14){hurt();if(!e.boss)e.hp=0}
+if(!e.boss&&e.y>H){e.hp=0;hurt()}}
+for(const b of S.es){b.x+=b.vx*dt;b.y+=b.vy*dt;if(Math.hypot(b.x-S.x,b.y-S.y)<14){b.y=H+99;hurt()}}
+if(!S.cap&&(S.capT-=dt)<=0)S.cap={x:30+Math.random()*(W-60),y:-20,t:0};
+const p=S.cap;if(p){p.t+=dt;p.y+=70*dt;p.x+=Math.sin(p.t*3)*40*dt;if(Math.hypot(p.x-S.x,p.y-S.y)<34){S.cap=null;S.capT=10;ask()}else if(p.y>H+20){S.cap=null;S.capT=4}}
+S.en=S.en.filter(e=>e.hp>0);S.sh=S.sh.filter(s=>!s.dead&&s.y>-40&&s.y<H+40&&s.x>-40&&s.x<W+40);S.es=S.es.filter(b=>b.y<H+20);
+if(!S.en.length){S.es=[];wave()}}
+const PIX=[["0011100","0111110","1101011","1111111","0100010","1000001"],["1000001","0111110","1101011","1111111","1011101","0010100"],["0001000","0011100","0110110","1111111","0101010","1010101"]],SHIP=["000010000","000111000","000121000","001121100","011111110","111111111","110010011"];
+function sprite(p,x,y,s,col){p.forEach((r,j)=>[...r].forEach((v,i)=>{if(+v){g.fillStyle=v=="2"?"#fff":col;g.fillRect(x+(i-r.length/2)*s,y+(j-p.length/2)*s,s,s)}}))}
+function txt(t,x,y,a="center",col="#fff"){g.fillStyle=col;g.font="bold 15px sans-serif";g.textAlign=a;g.textBaseline="middle";g.fillText(t,x,y)}
+function draw(now){g.fillStyle="#05030f";g.fillRect(0,0,W,H);for(let i=0;i<70;i++){g.fillStyle=i%3?"#667":"#fff";g.fillRect(i*97%W,(i*53+now*(.02+i%3*.02))%H,2,2)}
+if(!S)return;
+for(const e of S.en){sprite(PIX[e.boss?1:e.k],e.x,e.y,e.boss?13:5,e.boss?"#ff4d8d":["#e8e8ff","#5dff8f","#c58bff"][e.k]);if(e.boss){g.fillStyle="#ff4d4d";g.fillRect(e.x-50,e.y-52,100*e.hp/e.max,6)}}
+for(const s of S.sh){g.fillStyle={b:"#ffe14d",l:"#4de1ff",m:"#ff8a1f"}[s.type];const wd=s.type=="l"?lv("laser")*4+3:s.type=="m"?7:4;g.fillRect(s.x-wd/2,s.y-8,wd,s.type=="l"?38:12)}
+g.fillStyle="#ff3b6b";for(const b of S.es)g.fillRect(b.x-2,b.y-6,4,12);
+if(S.inv<=0||now/80%2<1)sprite(SHIP,S.x,S.y,4,"#3ea8ff");
+for(let i=0;i<lv("drone");i++)sprite(PIX[2],S.x+(i?36:-36),S.y+8,2,"#4de1ff");
+if(lv("shield")){g.strokeStyle="#4de1ff";g.lineWidth=lv("shield")*2;g.beginPath();g.arc(S.x,S.y,28,0,7);g.stroke()}
+if(S.cap){g.fillStyle="#ffd23f";g.beginPath();g.arc(S.cap.x,S.cap.y,18,0,7);g.fill();txt("?",S.cap.x,S.cap.y,"center","#000")}
+for(const f of S.fx){g.fillStyle=f.col;g.fillRect(f.x,f.y,4,4)}
+txt("❤️".repeat(S.hp),8,18,"left");txt(`波 ${S.wave} · ${S.score}`,W-8,18,"right");txt(`Lv.${1+S.hist.length}`,W/2,18,"center","#ffd23f")}
+function size(){const r=c.getBoundingClientRect();W=c.width=r.width;H=c.height=r.height}
+addEventListener("resize",size);
+addEventListener("keydown",e=>keys[e.key]=1);addEventListener("keyup",e=>delete keys[e.key]);
+let drag=null;c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=c.onpointercancel=()=>drag=null;
+c.onpointermove=e=>{if(drag&&S&&!S.pause){S.x+=(e.clientX-drag[0])*1.3;S.y+=(e.clientY-drag[1])*1.3;drag=[e.clientX,e.clientY]}};
+function tick(t){const dt=Math.min(.04,(t-last)/1000);last=t;if(S&&!S.pause){update(dt);for(const f of S.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.t-=dt}S.fx=S.fx.filter(f=>f.t>0)}draw(t);requestAnimationFrame(tick)}
+size();use(BUILTIN,"内置题目");
+(async()=>{if(INJECT)use(INJECT,"questions.xlsx");else try{const r=await fetch("questions.xlsx",{cache:"no-store"});if(r.ok)use(readXlsx(await r.arrayBuffer()),"questions.xlsx")}catch(e){}menu();requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>
